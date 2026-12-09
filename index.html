@@ -1,0 +1,2414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WebOS 2.0 - Interactive Mobile OS Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 25% 15%, #1e293b 0%, #090d16 100%);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    /* Khung viền điện thoại hiện đại */
+    .phone-chassis {
+      position: relative;
+      width: 390px;
+      height: 836px;
+      max-width: 100vw;
+      max-height: calc(100vh - 56px);
+      border-radius: 54px;
+      padding: 12px;
+      background: linear-gradient(145deg, #3f434e, #16181d);
+      box-shadow:
+        0 0 0 2px #565b68,
+        0 32px 80px rgba(0, 0, 0, 0.8),
+        inset 0 0 14px rgba(255, 255, 255, 0.16);
+      transition: transform 0.3s ease;
+    }
+
+    /* Nút vật lý bên cạnh */
+    .side-btn-left-1 {
+      position: absolute;
+      left: -3px;
+      top: 125px;
+      width: 3px;
+      height: 30px;
+      background: #4e535e;
+      border-radius: 3px 0 0 3px;
+    }
+    .side-btn-left-2 {
+      position: absolute;
+      left: -3px;
+      top: 175px;
+      width: 3px;
+      height: 54px;
+      background: #4e535e;
+      border-radius: 3px 0 0 3px;
+    }
+    .side-btn-left-3 {
+      position: absolute;
+      left: -3px;
+      top: 242px;
+      width: 3px;
+      height: 54px;
+      background: #4e535e;
+      border-radius: 3px 0 0 3px;
+    }
+    .side-btn-right {
+      position: absolute;
+      right: -3px;
+      top: 192px;
+      width: 3px;
+      height: 82px;
+      background: #4e535e;
+      border-radius: 0 3px 3px 0;
+    }
+
+    /* Màn hình hiển thị bên trong */
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 42px;
+      overflow: hidden;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      background-size: cover;
+      background-position: center;
+      transition: background-image 0.35s ease;
+    }
+
+    /* Lớp phủ điều chỉnh độ sáng thực tế */
+    #brightness-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 95;
+      transition: opacity 0.1s ease;
+    }
+
+    /* Hiệu ứng đèn pin màn hình */
+    #flashlight-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 250, 225, 0.85) 0%, rgba(255, 245, 200, 0.25) 60%, transparent 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 94;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Bộ hình nền mặc định */
+    .wallpaper-aurora {
+      background-image: radial-gradient(circle at 80% 15%, #38bdf8 0%, transparent 45%),
+                        radial-gradient(circle at 20% 35%, #818cf8 0%, transparent 50%),
+                        radial-gradient(circle at 75% 80%, #f472b6 0%, transparent 50%),
+                        linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+    }
+    .wallpaper-sunset {
+      background-image: radial-gradient(circle at 50% 25%, #fb923c 0%, transparent 55%),
+                        radial-gradient(circle at 85% 75%, #e11d48 0%, transparent 55%),
+                        linear-gradient(170deg, #4c1d95 0%, #9d174d 55%, #ea580c 100%);
+    }
+    .wallpaper-emerald {
+      background-image: radial-gradient(circle at 25% 20%, #34d399 0%, transparent 50%),
+                        radial-gradient(circle at 80% 75%, #0284c7 0%, transparent 55%),
+                        linear-gradient(165deg, #022c22 0%, #064e3b 50%, #0c4a6e 100%);
+    }
+    .wallpaper-ocean {
+      background-image: radial-gradient(circle at 30% 15%, #22d3ee 0%, transparent 50%),
+                        radial-gradient(circle at 85% 65%, #3b82f6 0%, transparent 55%),
+                        linear-gradient(175deg, #082f49 0%, #0c4a6e 50%, #1e1b4b 100%);
+    }
+    .wallpaper-midnight {
+      background-image: radial-gradient(circle at 50% 10%, #334155 0%, transparent 60%),
+                        linear-gradient(180deg, #090d16 0%, #111827 60%, #030712 100%);
+    }
+
+    /* Dynamic Island */
+    .dynamic-island {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 122px;
+      height: 34px;
+      background: #000000;
+      border-radius: 999px;
+      z-index: 82;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      transition: all 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    .dynamic-island.active-call {
+      width: 214px;
+      height: 38px;
+      cursor: pointer;
+    }
+
+    /* Animation đóng/mở ứng dụng Zoom + Fade từ vị trí icon */
+    .app-window {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      transform-origin: 50% 50%;
+      transform: scale(0.28);
+      opacity: 0;
+      border-radius: 44px;
+      pointer-events: none;
+      overflow: hidden;
+      will-change: transform, opacity, border-radius;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.26s ease,
+                  border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .app-window.open {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+      border-radius: 0px;
+      pointer-events: auto;
+    }
+    .app-window.dragging {
+      transition: none !important;
+      border-radius: 36px;
+    }
+
+    /* Home Screen zoom nhẹ khi mở app */
+    #home-screen {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.3s ease;
+    }
+    #home-screen.app-active {
+      transform: scale(0.93);
+      opacity: 0.65;
+    }
+
+    /* Control Center Overlay */
+    #control-center {
+      position: absolute;
+      inset: 0;
+      z-index: 85;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 54px 20px 32px;
+      opacity: 0;
+      transform: translateY(-28px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #control-center.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Thanh điều hướng vuốt dưới cùng (Swipe Gesture Bar) */
+    .gesture-nav-zone {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 32px;
+      z-index: 90;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .gesture-nav-zone:active {
+      cursor: grabbing;
+    }
+    .gesture-nav-pill {
+      width: 134px;
+      height: 5px;
+      border-radius: 999px;
+      transition: transform 0.16s ease, background-color 0.25s ease, width 0.16s ease;
+    }
+    .gesture-nav-zone:hover .gesture-nav-pill {
+      width: 144px;
+    }
+    .gesture-nav-zone:active .gesture-nav-pill {
+      transform: translateY(-2px) scaleY(1.15);
+    }
+
+    /* Thanh trượt dọc trong Control Center */
+    .cc-vertical-slider {
+      position: relative;
+      width: 100%;
+      height: 132px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      cursor: ns-resize;
+      touch-action: none;
+    }
+    .cc-vertical-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.92);
+      transition: height 0.06s linear;
+    }
+
+    /* Custom scrollbar ẩn bớt cho gọn như mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Nút bấm bàn phím số */
+    .keypad-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .keypad-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Toggle Switch chuẩn OS */
+    .ios-switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background-color: #d1d5db;
+      transition: background-color 0.25s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .dark-theme .ios-switch {
+      background-color: #39393d;
+    }
+    .ios-switch.on {
+      background-color: #34c759 !important;
+    }
+    .ios-switch-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ios-switch.on .ios-switch-knob {
+      transform: translateX(20px);
+    }
+
+    /* Range Slider độ sáng */
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(142, 142, 147, 0.3);
+      outline: none;
+    }
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 0;
+      }
+      .phone-chassis {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      .phone-screen, .app-window.open {
+        border-radius: 0;
+      }
+      .side-btn-left-1, .side-btn-left-2, .side-btn-left-3, .side-btn-right, .workspace-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Khung vỏ phần cứng Smartphone -->
+  <div class="phone-chassis" id="phone-chassis">
+    <div class="side-btn-left-1"></div>
+    <div class="side-btn-left-2"></div>
+    <div class="side-btn-left-3"></div>
+    <div class="side-btn-right"></div>
+
+    <!-- Màn hình hiển thị WebOS -->
+    <div class="phone-screen wallpaper-aurora" id="phone-screen">
+
+      <!-- Lớp điều chỉnh độ sáng & đèn pin -->
+      <div id="brightness-overlay"></div>
+      <div id="flashlight-overlay"></div>
+
+      <!-- Dynamic Island -->
+      <div class="dynamic-island" id="dynamic-island" onclick="handleIslandClick()">
+        <div id="island-idle-left" class="w-2.5 h-2.5 rounded-full bg-[#1a1a2e] border border-[#2a2a4a]"></div>
+        <div id="island-call-content" class="hidden w-full flex items-center justify-between text-xs font-medium text-white">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+            <span class="truncate max-w-[110px]" id="island-caller-name">Đang gọi</span>
+          </div>
+          <span class="text-green-400 font-mono text-[11px]" id="island-call-timer">00:00</span>
+        </div>
+        <div id="island-idle-right" class="w-3 h-3 rounded-full bg-[#0f172a] flex items-center justify-center">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#1e3a8a]/60"></div>
+        </div>
+      </div>
+
+      <!-- Thanh trạng thái hệ thống (Status Bar - Hỗ trợ vuốt xuống hoặc chạm góc phải để mở Control Center) -->
+      <header id="status-bar" class="relative z-80 flex items-center justify-between px-7 pt-[14px] pb-2 text-white text-[13px] font-semibold tracking-tight transition-colors duration-200 cursor-pointer touch-none" title="Vuốt xuống hoặc chạm để mở Trung tâm điều khiển">
+        <!-- Đồng hồ thời gian thực -->
+        <div class="w-16 text-left" id="status-time">09:41</div>
+
+        <!-- Khoảng trống cho Dynamic Island -->
+        <div class="w-28"></div>
+
+        <!-- Cụm biểu tượng bên phải (Chạm để mở Control Center) -->
+        <div onclick="toggleControlCenter(true)" class="flex items-center gap-1.5 justify-end w-28 py-0.5 rounded-full hover:bg-white/10 transition">
+          <!-- Sóng di động / Chế độ máy bay -->
+          <div id="status-signal-area" class="flex items-center">
+            <svg id="icon-cellular" class="w-4 h-3.5" viewBox="0 0 18 12" fill="currentColor">
+              <rect x="1" y="8" width="2.8" height="4" rx="1" />
+              <rect x="5.2" y="6" width="2.8" height="6" rx="1" />
+              <rect x="9.4" y="3.5" width="2.8" height="8.5" rx="1" />
+              <rect x="13.6" y="1" width="2.8" height="11" rx="1" />
+            </svg>
+            <svg id="icon-airplane" class="w-4 h-4 hidden text-orange-400" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+          </div>
+
+          <!-- Biểu tượng Wi-Fi -->
+          <svg id="icon-wifi" class="w-4 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10.1l1.4 1.4C5.3 9.3 8.5 8 12 8s6.7 1.3 9.1 3.5l1.4-1.4C19.7 7.5 16 6 12 6s-7.7 1.5-10.5 4.1z"/>
+          </svg>
+
+          <!-- Biểu tượng Pin + Phần trăm -->
+          <div class="flex items-center gap-1">
+            <span id="status-battery-text" class="text-[11px] font-bold">86%</span>
+            <div class="relative w-[22px] h-[11px] rounded-[3.5px] border border-current p-[1.5px] flex items-center">
+              <div id="status-battery-fill" class="h-full rounded-[1.5px] bg-current transition-all duration-300" style="width: 86%;"></div>
+              <div class="absolute -right-[3px] w-[1.5px] h-[4px] bg-current rounded-r-sm opacity-75"></div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ================= TRUNG TÂM ĐIỀU KHIỂN (CONTROL CENTER) ================= -->
+      <aside id="control-center" onclick="if(event.target === this) toggleControlCenter(false)">
+        <div class="space-y-4">
+          <!-- Hàng 1: Cụm kết nối 2x2 + Cụm Thanh trượt Độ sáng & Âm lượng -->
+          <div class="grid grid-cols-2 gap-3.5">
+            <!-- Khối 4 nút kết nối nhanh -->
+            <div class="rounded-[26px] bg-white/15 backdrop-blur-xl border border-white/15 p-3 grid grid-cols-2 gap-2.5 place-items-center">
+              <!-- Chế độ máy bay -->
+              <button onclick="toggleAirplaneMode()" id="cc-btn-airplane" class="w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center transition active:scale-90" data-i18n-title="airplaneMode">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+              </button>
+              <!-- Wi-Fi -->
+              <button onclick="toggleWifi()" id="cc-btn-wifi" class="w-12 h-12 rounded-full bg-[#007aff] text-white flex items-center justify-center transition active:scale-90" title="Wi-Fi">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/></svg>
+              </button>
+              <!-- Bluetooth -->
+              <button onclick="toggleBluetooth()" id="cc-btn-bt" class="w-12 h-12 rounded-full bg-[#007aff] text-white flex items-center justify-center transition active:scale-90" title="Bluetooth">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></svg>
+              </button>
+              <!-- Chuyển nhanh ngôn ngữ VI / EN -->
+              <button onclick="toggleLanguageQuick()" id="cc-btn-lang" class="w-12 h-12 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center transition active:scale-90" title="Ngôn ngữ / Language">
+                VI
+              </button>
+            </div>
+
+            <!-- 2 Thanh trượt dọc: Độ sáng & Âm lượng -->
+            <div class="grid grid-cols-2 gap-3">
+              <!-- Thanh trượt Độ sáng -->
+              <div id="cc-brightness-track" class="cc-vertical-slider border border-white/15">
+                <div id="cc-brightness-fill" class="cc-vertical-fill" style="height: 100%;"></div>
+                <div class="absolute bottom-3.5 inset-x-0 flex justify-center pointer-events-none text-gray-700">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1z"/></svg>
+                </div>
+              </div>
+
+              <!-- Thanh trượt Âm lượng -->
+              <div id="cc-volume-track" class="cc-vertical-slider border border-white/15">
+                <div id="cc-volume-fill" class="cc-vertical-fill" style="height: 75%;"></div>
+                <div class="absolute bottom-3.5 inset-x-0 flex justify-center pointer-events-none text-gray-700">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hàng 2: Các ô tiện ích nhanh -->
+          <div class="grid grid-cols-2 gap-3.5">
+            <!-- Chế độ Tối / Sáng -->
+            <button onclick="setThemeMode(osState.theme === 'dark' ? 'light' : 'dark')" id="cc-tile-theme" class="rounded-[22px] bg-white/15 backdrop-blur-xl border border-white/15 p-3.5 flex items-center gap-3 text-left text-white transition active:scale-95">
+              <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate" data-i18n="ccDarkMode">Giao diện tối</div>
+                <div class="text-[11px] text-white/60" id="cc-theme-status">Tắt</div>
+              </div>
+            </button>
+
+            <!-- Nguồn điện thấp -->
+            <button onclick="toggleLowPowerMode()" id="cc-tile-lowpower" class="rounded-[22px] bg-white/15 backdrop-blur-xl border border-white/15 p-3.5 flex items-center gap-3 text-left text-white transition active:scale-95">
+              <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate" data-i18n="ccLowPower">Tiết kiệm pin</div>
+                <div class="text-[11px] text-white/60" id="cc-lowpower-status">Tắt</div>
+              </div>
+            </button>
+
+            <!-- Đèn pin -->
+            <button onclick="toggleFlashlight()" id="cc-tile-flashlight" class="rounded-[22px] bg-white/15 backdrop-blur-xl border border-white/15 p-3.5 flex items-center gap-3 text-left text-white transition active:scale-95">
+              <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 2h12v3l-2 3v14H8V8L6 5V2zm6 11a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate" data-i18n="ccFlashlight">Đèn pin</div>
+                <div class="text-[11px] text-white/60" id="cc-flashlight-status">Tắt</div>
+              </div>
+            </button>
+
+            <!-- Mở nhanh Cài đặt -->
+            <button onclick="toggleControlCenter(false); openApp('settings')" class="rounded-[22px] bg-white/15 backdrop-blur-xl border border-white/15 p-3.5 flex items-center gap-3 text-left text-white transition active:scale-95">
+              <div class="w-9 h-9 rounded-full bg-slate-500/50 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate" data-i18n="appSettings">Cài đặt</div>
+                <div class="text-[11px] text-white/60">WebOS 2.0</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nút thu gọn Control Center -->
+        <button onclick="toggleControlCenter(false)" class="mx-auto px-5 py-1.5 rounded-full bg-white/15 text-white/80 text-xs font-medium hover:bg-white/25 transition" data-i18n="ccCloseHint">
+          Chạm hoặc vuốt lên để đóng
+        </button>
+      </aside>
+
+      <!-- ================= MÀN HÌNH CHÍNH (HOME SCREEN) ================= -->
+      <main id="home-screen" class="relative z-10 flex-1 flex flex-col justify-between px-6 pt-5 pb-10">
+        <!-- Widget Ngày, Giờ & Thương hiệu WebOS -->
+        <div class="text-center text-white mt-1 drop-shadow-md">
+          <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-medium mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+            <span>WebOS 2.0</span>
+          </div>
+          <div id="home-date" class="text-[15px] font-medium opacity-95 tracking-wide">Thứ Tư, 9 tháng 12</div>
+          <div id="home-clock" class="text-[66px] font-light leading-none tracking-tight mt-1">09:41</div>
+        </div>
+
+        <!-- Lưới ứng dụng chính -->
+        <div class="grid grid-cols-4 gap-y-6 gap-x-4 px-1 mb-auto mt-9">
+          <!-- Icon Điện thoại -->
+          <button onclick="openApp('phone', this)" class="flex flex-col items-center gap-1.5 group focus:outline-none">
+            <div class="w-[60px] h-[60px] rounded-[17px] bg-gradient-to-b from-[#4ade80] to-[#16a34a] shadow-lg flex items-center justify-center text-white group-active:scale-90 transition-transform">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+              </svg>
+            </div>
+            <span class="text-[12px] font-medium text-white drop-shadow" data-i18n="appPhone">Điện thoại</span>
+          </button>
+
+          <!-- Icon Cài đặt -->
+          <button onclick="openApp('settings', this)" class="flex flex-col items-center gap-1.5 group focus:outline-none">
+            <div class="w-[60px] h-[60px] rounded-[17px] bg-gradient-to-b from-[#94a3b8] to-[#475569] shadow-lg flex items-center justify-center text-white group-active:scale-90 transition-transform">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path>
+              </svg>
+            </div>
+            <span class="text-[12px] font-medium text-white drop-shadow" data-i18n="appSettings">Cài đặt</span>
+          </button>
+        </div>
+
+        <!-- Chỉ báo trang màn hình chính -->
+        <div class="flex justify-center gap-1.5 mb-4">
+          <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+        </div>
+
+        <!-- Thanh Dock dưới cùng -->
+        <div class="mx-auto w-full max-w-[236px] px-5 py-3.5 rounded-[28px] bg-white/20 backdrop-blur-xl border border-white/25 shadow-xl flex items-center justify-around">
+          <button onclick="openApp('phone', this)" class="w-[56px] h-[56px] rounded-[16px] bg-gradient-to-b from-[#4ade80] to-[#16a34a] shadow-md flex items-center justify-center text-white active:scale-90 transition-transform" data-i18n-title="appPhone">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+            </svg>
+          </button>
+
+          <button onclick="openApp('settings', this)" class="w-[56px] h-[56px] rounded-[16px] bg-gradient-to-b from-[#94a3b8] to-[#475569] shadow-md flex items-center justify-center text-white active:scale-90 transition-transform" data-i18n-title="appSettings">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </main>
+
+      <!-- ================= ỨNG DỤNG ĐIỆN THOẠI (PHONE APP) ================= -->
+      <section id="app-phone" class="app-window bg-white text-gray-900 pt-12 pb-8">
+        <!-- Tab 1: Gần đây (Recents) -->
+        <div id="phone-tab-recents" class="hidden flex-1 flex flex-col overflow-hidden">
+          <div class="px-5 pt-2 pb-3 border-b border-gray-200/70 dark-border">
+            <div class="flex justify-center mb-3">
+              <div class="inline-flex rounded-lg p-0.5 bg-gray-200/80 dark-segment">
+                <button onclick="setRecentsFilter('all')" id="filter-recents-all" class="px-4 py-1 text-xs font-semibold rounded-md bg-white text-gray-900 shadow-sm transition" data-i18n="recentsAll">Tất cả</button>
+                <button onclick="setRecentsFilter('missed')" id="filter-recents-missed" class="px-4 py-1 text-xs font-semibold rounded-md text-gray-600 transition" data-i18n="recentsMissed">Cuộc gọi nhỡ</button>
+              </div>
+            </div>
+            <h1 class="text-[28px] font-bold tracking-tight" data-i18n="tabRecents">Gần đây</h1>
+          </div>
+          <div id="recents-list" class="flex-1 overflow-y-auto no-scrollbar divide-y divide-gray-200/60 dark-border px-5">
+            <!-- Render bằng JS -->
+          </div>
+        </div>
+
+        <!-- Tab 2: Danh bạ (Contacts) -->
+        <div id="phone-tab-contacts" class="hidden flex-1 flex flex-col overflow-hidden">
+          <div class="px-5 pt-2 pb-3">
+            <div class="flex items-center justify-between mb-1">
+              <h1 class="text-[28px] font-bold tracking-tight" data-i18n="tabContacts">Danh bạ</h1>
+              <button onclick="openAddContactModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-[#007aff] hover:bg-blue-500/10 text-2xl font-light" data-i18n-title="newContact">+</button>
+            </div>
+            <div class="relative mt-2">
+              <input type="text" id="contact-search" oninput="renderContacts()" data-i18n-placeholder="searchContacts" placeholder="Tìm kiếm liên hệ" class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-gray-200/75 dark-input text-sm focus:outline-none" />
+              <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="M21 21l-4.35-4.35"></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Thẻ của tôi -->
+          <div class="px-5 py-2.5 flex items-center gap-3 border-y border-gray-200/60 dark-border">
+            <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 text-white font-bold flex items-center justify-center text-sm">W</div>
+            <div>
+              <div class="font-semibold text-[15px]" id="contacts-my-name">Người dùng WebOS</div>
+              <div class="text-xs text-gray-400" data-i18n="myCard">Thẻ của tôi</div>
+            </div>
+          </div>
+
+          <div id="contacts-list" class="flex-1 overflow-y-auto no-scrollbar divide-y divide-gray-200/60 dark-border px-5">
+            <!-- Render bằng JS -->
+          </div>
+        </div>
+
+        <!-- Tab 3: Bàn phím (Keypad - Mặc định) -->
+        <div id="phone-tab-keypad" class="flex-1 flex flex-col justify-between px-6 pt-3 pb-4">
+          <div class="h-24 flex flex-col items-center justify-center">
+            <div id="dial-display" class="text-[32px] font-normal tracking-wider text-center truncate w-full min-h-[44px]"></div>
+            <button id="dial-add-contact-hint" onclick="openAddContactModal(true)" class="hidden text-xs font-medium text-[#007aff] mt-1" data-i18n="addNumber">Thêm số này</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-y-3.5 gap-x-5 justify-items-center mx-auto">
+            <button onclick="pressDialKey('1')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">1</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-0">_</span>
+            </button>
+            <button onclick="pressDialKey('2')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">2</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">ABC</span>
+            </button>
+            <button onclick="pressDialKey('3')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">3</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">DEF</span>
+            </button>
+            <button onclick="pressDialKey('4')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">4</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">GHI</span>
+            </button>
+            <button onclick="pressDialKey('5')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">5</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">JKL</span>
+            </button>
+            <button onclick="pressDialKey('6')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">6</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">MNO</span>
+            </button>
+            <button onclick="pressDialKey('7')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">7</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">PQRS</span>
+            </button>
+            <button onclick="pressDialKey('8')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">8</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">TUV</span>
+            </button>
+            <button onclick="pressDialKey('9')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">9</span>
+              <span class="text-[9px] tracking-widest font-semibold opacity-60">WXYZ</span>
+            </button>
+            <button onclick="pressDialKey('*')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal mt-1">*</span>
+            </button>
+            <button onclick="pressDialKey('0')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[28px] leading-none font-normal">0</span>
+              <span class="text-[10px] font-semibold opacity-60">+</span>
+            </button>
+            <button onclick="pressDialKey('#')" class="keypad-btn bg-gray-200/80 dark-keypad">
+              <span class="text-[26px] leading-none font-normal">#</span>
+            </button>
+
+            <div></div>
+            <button onclick="initiateCallFromKeypad()" class="w-[72px] h-[72px] rounded-full bg-[#34c759] hover:bg-[#2db84e] active:scale-95 transition flex items-center justify-center text-white shadow-md">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+              </svg>
+            </button>
+            <div class="flex items-center justify-center w-[72px] h-[72px]">
+              <button id="dial-backspace" onclick="backspaceDialKey()" class="hidden p-3 text-gray-400 hover:text-gray-600 active:scale-90 transition">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thanh Tab điều hướng dưới cùng của ứng dụng Điện thoại -->
+        <nav class="border-t border-gray-200/80 dark-border pt-2 pb-1 px-6 flex items-center justify-around bg-inherit">
+          <button onclick="switchPhoneTab('recents')" id="nav-phone-recents" class="flex flex-col items-center gap-0.5 text-gray-400 transition">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
+            </svg>
+            <span class="text-[10px] font-medium" data-i18n="tabRecents">Gần đây</span>
+          </button>
+
+          <button onclick="switchPhoneTab('contacts')" id="nav-phone-contacts" class="flex flex-col items-center gap-0.5 text-gray-400 transition">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+            </svg>
+            <span class="text-[10px] font-medium" data-i18n="tabContacts">Danh bạ</span>
+          </button>
+
+          <button onclick="switchPhoneTab('keypad')" id="nav-phone-keypad" class="flex flex-col items-center gap-0.5 text-[#007aff] transition">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 19c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM6 1c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12-8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+            </svg>
+            <span class="text-[10px] font-medium" data-i18n="tabKeypad">Bàn phím</span>
+          </button>
+        </nav>
+
+        <!-- Modal Thêm liên hệ mới -->
+        <div id="add-contact-modal" class="hidden absolute inset-0 z-40 bg-black/40 backdrop-blur-xs flex items-end">
+          <div class="w-full rounded-t-3xl bg-white dark-card p-6 pb-10 shadow-2xl">
+            <div class="flex items-center justify-between mb-5">
+              <button onclick="closeAddContactModal()" class="text-[#007aff] text-sm font-medium" data-i18n="cancel">Hủy</button>
+              <span class="font-semibold text-[15px]" data-i18n="newContact">Liên hệ mới</span>
+              <button onclick="saveNewContact()" class="text-[#007aff] text-sm font-semibold" data-i18n="done">Xong</button>
+            </div>
+            <div class="space-y-3">
+              <input type="text" id="new-contact-name" data-i18n-placeholder="fullName" placeholder="Họ và tên" class="w-full px-4 py-3 rounded-xl bg-gray-100 dark-input text-sm focus:outline-none" />
+              <input type="tel" id="new-contact-phone" data-i18n-placeholder="phoneNumber" placeholder="Số điện thoại" class="w-full px-4 py-3 rounded-xl bg-gray-100 dark-input text-sm focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= MÀN HÌNH CUỘC GỌI ĐANG DIỄN RA (IN-CALL UI) ================= -->
+      <section id="in-call-screen" class="hidden absolute inset-0 z-60 bg-gradient-to-b from-slate-800/95 via-slate-900/95 to-black/95 backdrop-blur-2xl text-white flex flex-col justify-between pt-20 pb-14 px-8">
+        <div class="text-center mt-4">
+          <div class="w-20 h-20 rounded-full bg-white/15 mx-auto mb-4 flex items-center justify-center text-2xl font-semibold border border-white/20" id="call-avatar">
+            A
+          </div>
+          <h2 id="call-target-name" class="text-[28px] font-semibold tracking-tight leading-tight">Nguyễn Văn An</h2>
+          <p id="call-target-number" class="text-sm text-white/60 mt-1">0901 234 567</p>
+          <p id="call-status-timer" class="text-[16px] text-white/80 font-medium mt-3">Đang đổ chuông...</p>
+        </div>
+
+        <!-- Bàn phím DTMF trong cuộc gọi -->
+        <div id="incall-dtmf-pad" class="hidden grid grid-cols-3 gap-3 justify-items-center my-auto">
+          <button onclick="playDtmfTone('1')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">1</button>
+          <button onclick="playDtmfTone('2')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">2</button>
+          <button onclick="playDtmfTone('3')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">3</button>
+          <button onclick="playDtmfTone('4')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">4</button>
+          <button onclick="playDtmfTone('5')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">5</button>
+          <button onclick="playDtmfTone('6')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">6</button>
+          <button onclick="playDtmfTone('7')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">7</button>
+          <button onclick="playDtmfTone('8')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">8</button>
+          <button onclick="playDtmfTone('9')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">9</button>
+          <button onclick="playDtmfTone('*')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">*</button>
+          <button onclick="playDtmfTone('0')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">0</button>
+          <button onclick="playDtmfTone('#')" class="w-16 h-16 rounded-full bg-white/15 hover:bg-white/25 text-xl font-medium">#</button>
+        </div>
+
+        <!-- Các nút chức năng cuộc gọi -->
+        <div id="incall-controls" class="grid grid-cols-3 gap-y-6 gap-x-4 justify-items-center my-auto">
+          <button onclick="toggleCallFeature('mute')" id="btn-call-mute" class="flex flex-col items-center gap-2">
+            <div class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center transition">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>
+              </svg>
+            </div>
+            <span class="text-xs text-white/80" data-i18n="callMute">Tắt tiếng</span>
+          </button>
+
+          <button onclick="toggleInCallKeypad()" id="btn-call-keypad" class="flex flex-col items-center gap-2">
+            <div class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center transition">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 19c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM6 1c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12-8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+              </svg>
+            </div>
+            <span class="text-xs text-white/80" data-i18n="tabKeypad">Bàn phím</span>
+          </button>
+
+          <button onclick="toggleCallFeature('speaker')" id="btn-call-speaker" class="flex flex-col items-center gap-2">
+            <div class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center transition">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+              </svg>
+            </div>
+            <span class="text-xs text-white/80" data-i18n="callSpeaker">Loa ngoài</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center gap-3">
+          <button id="btn-hide-dtmf" onclick="toggleInCallKeypad()" class="hidden text-sm font-medium text-white/80 mb-2" data-i18n="hideKeypad">Ẩn bàn phím</button>
+          <button onclick="endCall()" class="w-[72px] h-[72px] rounded-full bg-[#ff3b30] hover:bg-[#e03127] active:scale-95 transition flex items-center justify-center text-white shadow-xl">
+            <svg class="w-8 h-8 rotate-[135deg]" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= ỨNG DỤNG CÀI ĐẶT (SETTINGS APP) ================= -->
+      <section id="app-settings" class="app-window bg-[#f2f2f7] text-gray-900 pt-12 pb-8">
+        <!-- Thanh tiêu đề Settings -->
+        <div class="px-4 py-2 flex items-center justify-between min-h-[42px]">
+          <button id="settings-back-btn" onclick="navigateSettings('main')" class="hidden flex items-center text-[#007aff] text-[16px] font-medium active:opacity-60">
+            <svg class="w-5 h-5 mr-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span data-i18n="appSettings">Cài đặt</span>
+          </button>
+          <h2 id="settings-nav-title" class="text-[17px] font-semibold mx-auto opacity-0 transition-opacity">Cài đặt</h2>
+          <div class="w-16"></div>
+        </div>
+
+        <!-- Vùng nội dung chính của Settings -->
+        <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-6">
+
+          <!-- TRANG CHÍNH SETTINGS -->
+          <div id="settings-page-main" class="space-y-5">
+            <div>
+              <h1 class="text-[30px] font-bold tracking-tight mb-2" data-i18n="appSettings">Cài đặt</h1>
+              <div class="relative">
+                <input type="text" id="settings-search" oninput="filterSettingsItems()" data-i18n-placeholder="searchSettings" placeholder="Tìm kiếm" class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-gray-200/80 dark-input text-sm focus:outline-none" />
+                <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="M21 21l-4.35-4.35"></path>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Thẻ hồ sơ người dùng -->
+            <div onclick="navigateSettings('about')" class="settings-item rounded-2xl bg-white dark-card p-3.5 flex items-center gap-3.5 shadow-2xs cursor-pointer active:opacity-80">
+              <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-[#007aff] to-[#5856d6] text-white text-xl font-bold flex items-center justify-center shrink-0">
+                W
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold text-[17px] truncate" id="settings-profile-name">Người dùng WebOS</div>
+                <div class="text-xs text-gray-500 truncate" data-i18n="profileSubtitle">WebOS ID, Cloud & Phương tiện</div>
+              </div>
+              <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+            </div>
+
+            <!-- Nhóm Kết nối: Chế độ máy bay, Wi-Fi, Bluetooth -->
+            <div class="rounded-2xl bg-white dark-card divide-y divide-gray-200/70 dark-border shadow-2xs overflow-hidden">
+              <!-- Chế độ máy bay -->
+              <div class="settings-item px-4 py-2.5 flex items-center justify-between" data-keywords="chế độ máy bay airplane mode">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-lg bg-[#ff9500] text-white flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                  </div>
+                  <span class="text-[15px]" data-i18n="airplaneMode">Chế độ máy bay</span>
+                </div>
+                <div id="toggle-airplane" onclick="toggleAirplaneMode()" class="ios-switch">
+                  <div class="ios-switch-knob"></div>
+                </div>
+              </div>
+
+              <!-- Wi-Fi -->
+              <div onclick="navigateSettings('wifi')" class="settings-item px-4 py-2.5 flex items-center justify-between cursor-pointer active:bg-gray-500/10" data-keywords="wifi mạng internet network">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-lg bg-[#007aff] text-white flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/></svg>
+                  </div>
+                  <span class="text-[15px]">Wi-Fi</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-gray-400 text-[14px]">
+                  <span id="settings-wifi-summary" class="truncate max-w-[125px]">WebOS_Fiber_5G</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </div>
+              </div>
+
+              <!-- Bluetooth -->
+              <div onclick="navigateSettings('bluetooth')" class="settings-item px-4 py-2.5 flex items-center justify-between cursor-pointer active:bg-gray-500/10" data-keywords="bluetooth tai nghe audio">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-lg bg-[#007aff] text-white flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></svg>
+                  </div>
+                  <span class="text-[15px]">Bluetooth</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-gray-400 text-[14px]">
+                  <span id="settings-bt-summary">Bật</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Nhóm Hệ thống: Màn hình & Độ sáng, Ngôn ngữ, Pin, Giới thiệu -->
+            <div class="rounded-2xl bg-white dark-card divide-y divide-gray-200/70 dark-border shadow-2xs overflow-hidden">
+              <!-- Màn hình & Độ sáng & Hình nền -->
+              <div onclick="navigateSettings('display')" class="settings-item px-4 py-2.5 flex items-center justify-between cursor-pointer active:bg-gray-500/10" data-keywords="màn hình độ sáng giao diện tối sáng hình nền display brightness wallpaper">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-lg bg-[#007aff] text-white flex items-center justify-center font-bold text-xs">
+                    AA
+                  </div>
+                  <span class="text-[15px]" data-i18n="displayBrightness">Màn hình & Độ sáng</span>
+                </div>
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+              </div>
+
+              <!-- Ngôn ngữ (Language) -->
+              <div onclick="navigateSettings('language')" class="settings-item px-4 py-2.5 flex items-center justify-between cursor-pointer active:bg-gray-500/10" data-keywords="ngôn ngữ tiếng việt english language">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-lg bg-[#5856d6] text-white flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                  </div>
+                  <span class="text-[15px]" data-i18n="languageTitle">Ngôn ngữ</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-gray-400 text-[14px]">
+                  <span id="settings-lang-summary">Tiếng Việt</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </div>
+              </div>
+
+              <!-- Pin -->
+              <div onclick="navigateSettings('battery')" class="settings-item px-4 py-2.5 flex items-center justify-between cursor-pointer active:bg-gray-500/10" data-keywords="pin nguồn điện thấp battery">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-lg bg-[#34c759] text-white flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+                  </div>
+                  <span class="text-[15px]" data-i18n="batteryTitle">Pin</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-gray-400 text-[14px]">
+                  <span>86%</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+                </div>
+              </div>
+
+              <!-- Giới thiệu WebOS -->
+              <div onclick="navigateSettings('about')" class="settings-item px-4 py-2.5 flex items-center justify-between cursor-pointer active:bg-gray-500/10" data-keywords="giới thiệu webos phiên bản tên thiết bị about general">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-lg bg-[#8e8e93] text-white flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                  </div>
+                  <span class="text-[15px]" data-i18n="aboutWebOS">Giới thiệu WebOS</span>
+                </div>
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANG CON 1: WI-FI -->
+          <div id="settings-page-wifi" class="hidden space-y-5">
+            <div class="rounded-2xl bg-white dark-card px-4 py-3 flex items-center justify-between">
+              <span class="text-[15px] font-medium">Wi-Fi</span>
+              <div id="toggle-wifi" onclick="toggleWifi()" class="ios-switch on">
+                <div class="ios-switch-knob"></div>
+              </div>
+            </div>
+
+            <div id="wifi-networks-section" class="space-y-2">
+              <div class="text-xs font-semibold text-gray-400 uppercase px-2" data-i18n="myNetworks">Mạng khả dụng</div>
+              <div class="rounded-2xl bg-white dark-card divide-y divide-gray-200/70 dark-border overflow-hidden" id="wifi-list">
+                <!-- Render bằng JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANG CON 2: BLUETOOTH -->
+          <div id="settings-page-bluetooth" class="hidden space-y-5">
+            <div class="rounded-2xl bg-white dark-card px-4 py-3 flex items-center justify-between">
+              <span class="text-[15px] font-medium">Bluetooth</span>
+              <div id="toggle-bluetooth" onclick="toggleBluetooth()" class="ios-switch on">
+                <div class="ios-switch-knob"></div>
+              </div>
+            </div>
+
+            <div id="bluetooth-devices-section" class="space-y-2">
+              <div class="text-xs font-semibold text-gray-400 uppercase px-2" data-i18n="myDevices">Thiết bị của tôi</div>
+              <div class="rounded-2xl bg-white dark-card divide-y divide-gray-200/70 dark-border overflow-hidden" id="bt-list">
+                <!-- Render bằng JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANG CON 3: MÀN HÌNH & ĐỘ SÁNG + HÌNH NỀN NGOÀI -->
+          <div id="settings-page-display" class="hidden space-y-6">
+            <!-- Chọn Giao diện Sáng / Tối -->
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-gray-400 uppercase px-2" data-i18n="appearance">Giao diện</div>
+              <div class="rounded-2xl bg-white dark-card p-4 grid grid-cols-2 gap-4">
+                <button onclick="setThemeMode('light')" class="flex flex-col items-center gap-2 focus:outline-none">
+                  <div id="theme-card-light" class="w-full h-22 rounded-xl border-2 border-[#007aff] bg-[#f2f2f7] p-2 flex flex-col justify-between">
+                    <div class="w-10 h-2 rounded bg-gray-400"></div>
+                    <div class="w-full h-8 rounded-lg bg-white shadow-2xs"></div>
+                  </div>
+                  <span class="text-xs font-medium" data-i18n="themeLight">Sáng</span>
+                </button>
+
+                <button onclick="setThemeMode('dark')" class="flex flex-col items-center gap-2 focus:outline-none">
+                  <div id="theme-card-dark" class="w-full h-22 rounded-xl border-2 border-transparent bg-[#1c1c1e] p-2 flex flex-col justify-between">
+                    <div class="w-10 h-2 rounded bg-gray-600"></div>
+                    <div class="w-full h-8 rounded-lg bg-[#2c2c2e]"></div>
+                  </div>
+                  <span class="text-xs font-medium" data-i18n="themeDark">Tối</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Thanh trượt Độ sáng -->
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-gray-400 uppercase px-2" data-i18n="brightness">Độ sáng</div>
+              <div class="rounded-2xl bg-white dark-card px-4 py-3.5 flex items-center gap-3">
+                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></svg>
+                <input type="range" id="brightness-slider" min="25" max="100" value="100" oninput="updateBrightness(this.value)" class="ios-slider" />
+                <svg class="w-6 h-6 text-gray-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1z"/></svg>
+              </div>
+            </div>
+
+            <!-- Bộ sưu tập Hình nền + Thêm hình nền ngoài -->
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-gray-400 uppercase px-2" data-i18n="wallpaper">Hình nền</div>
+              <div class="rounded-2xl bg-white dark-card p-4 space-y-4">
+                <!-- Lưới hình nền (Mặc định + Tùy chỉnh) -->
+                <div id="wallpaper-gallery-grid" class="grid grid-cols-3 gap-3">
+                  <!-- Render bằng JS -->
+                </div>
+
+                <!-- Khu vực thêm hình nền từ thiết bị hoặc URL bên ngoài -->
+                <div class="pt-3 border-t border-gray-200/70 dark-border space-y-2.5">
+                  <div class="text-xs font-medium text-gray-500" data-i18n="addCustomWallpaper">Thêm hình nền bên ngoài</div>
+
+                  <!-- Tải ảnh từ thiết bị -->
+                  <label class="w-full py-2.5 px-3 rounded-xl bg-[#007aff]/10 text-[#007aff] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-[#007aff]/15 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span data-i18n="uploadWallpaperBtn">Tải ảnh từ thiết bị</span>
+                    <input type="file" id="wallpaper-file-input" accept="image/*" class="hidden" onchange="handleWallpaperUpload(event)" />
+                  </label>
+
+                  <!-- Nhập liên kết URL hình ảnh -->
+                  <div class="flex gap-2">
+                    <input type="url" id="wallpaper-url-input" data-i18n-placeholder="pasteImageUrl" placeholder="Dán liên kết URL hình ảnh..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-gray-100 dark-input text-xs focus:outline-none" />
+                    <button onclick="applyWallpaperFromUrl()" class="px-3.5 py-2 rounded-xl bg-[#007aff] text-white text-xs font-semibold shrink-0 active:scale-95 transition" data-i18n="applyBtn">Áp dụng</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANG CON 4: NGÔN NGỮ (LANGUAGE) -->
+          <div id="settings-page-language" class="hidden space-y-4">
+            <div class="text-xs font-semibold text-gray-400 uppercase px-2" data-i18n="preferredLanguage">Ngôn ngữ ưu tiên</div>
+            <div class="rounded-2xl bg-white dark-card divide-y divide-gray-200/70 dark-border overflow-hidden">
+              <button onclick="setLanguage('vi')" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-gray-500/10">
+                <div>
+                  <div class="text-[15px] font-medium">Tiếng Việt</div>
+                  <div class="text-xs text-gray-400">Việt Nam</div>
+                </div>
+                <span id="lang-check-vi" class="text-[#007aff] font-bold text-lg">✓</span>
+              </button>
+
+              <button onclick="setLanguage('en')" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-gray-500/10">
+                <div>
+                  <div class="text-[15px] font-medium">English</div>
+                  <div class="text-xs text-gray-400">Tiếng Anh (US)</div>
+                </div>
+                <span id="lang-check-en" class="hidden text-[#007aff] font-bold text-lg">✓</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TRANG CON 5: PIN -->
+          <div id="settings-page-battery" class="hidden space-y-5">
+            <div class="rounded-2xl bg-white dark-card px-4 py-3 flex items-center justify-between">
+              <div>
+                <div class="text-[15px] font-medium" data-i18n="lowPowerMode">Chế độ nguồn điện thấp</div>
+                <div class="text-xs text-gray-400 mt-0.5" data-i18n="lowPowerDesc">Giảm hoạt động nền để tiết kiệm pin</div>
+              </div>
+              <div id="toggle-lowpower" onclick="toggleLowPowerMode()" class="ios-switch">
+                <div class="ios-switch-knob"></div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white dark-card p-4 space-y-4">
+              <div class="flex items-end justify-between">
+                <div>
+                  <div class="text-xs text-gray-400" data-i18n="currentBattery">Mức pin hiện tại</div>
+                  <div class="text-3xl font-bold mt-0.5">86%</div>
+                </div>
+                <span class="text-xs text-green-500 font-medium" data-i18n="batteryHealth">Tình trạng pin: 100%</span>
+              </div>
+
+              <div class="space-y-3 pt-2 border-t border-gray-200/60 dark-border">
+                <div class="text-xs font-semibold text-gray-400 uppercase" data-i18n="batteryUsage">Sử dụng pin theo ứng dụng</div>
+                <div class="space-y-2.5 text-sm">
+                  <div>
+                    <div class="flex justify-between text-xs mb-1"><span data-i18n="appPhone">Điện thoại</span><span class="text-gray-400">58%</span></div>
+                    <div class="w-full h-2 rounded-full bg-gray-200 dark-input overflow-hidden"><div class="h-full bg-[#34c759] rounded-full" style="width: 58%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1"><span data-i18n="appSettings">Cài đặt</span><span class="text-gray-400">27%</span></div>
+                    <div class="w-full h-2 rounded-full bg-gray-200 dark-input overflow-hidden"><div class="h-full bg-[#007aff] rounded-full" style="width: 27%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1"><span data-i18n="homeScreen">Màn hình chính</span><span class="text-gray-400">15%</span></div>
+                    <div class="w-full h-2 rounded-full bg-gray-200 dark-input overflow-hidden"><div class="h-full bg-[#ff9500] rounded-full" style="width: 15%"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANG CON 6: GIỚI THIỆU WEBOS -->
+          <div id="settings-page-about" class="hidden space-y-5">
+            <div class="rounded-2xl bg-white dark-card divide-y divide-gray-200/70 dark-border overflow-hidden text-[15px]">
+              <div class="px-4 py-3 flex items-center justify-between gap-2">
+                <span data-i18n="deviceNameLabel">Tên</span>
+                <input type="text" id="device-name-input" value="WebOS Phone" onchange="updateDeviceName(this.value)" class="text-right text-gray-500 bg-transparent focus:outline-none focus:text-[#007aff] font-normal max-w-[190px]" />
+              </div>
+              <div class="px-4 py-3 flex items-center justify-between">
+                <span data-i18n="osVersionLabel">Hệ điều hành</span>
+                <span class="text-gray-400 font-medium">WebOS 2.0</span>
+              </div>
+              <div class="px-4 py-3 flex items-center justify-between">
+                <span data-i18n="modelNameLabel">Tên kiểu máy</span>
+                <span class="text-gray-400">WebPhone Pro</span>
+              </div>
+              <div class="px-4 py-3 flex items-center justify-between">
+                <span data-i18n="serialLabel">Số sê-ri</span>
+                <span class="text-gray-400 font-mono text-xs">WOS2026VN01</span>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white dark-card divide-y divide-gray-200/70 dark-border overflow-hidden text-[15px]">
+              <div class="px-4 py-3 flex items-center justify-between">
+                <span data-i18n="capacityLabel">Dung lượng</span>
+                <span class="text-gray-400">256 GB</span>
+              </div>
+              <div class="px-4 py-3 flex items-center justify-between">
+                <span data-i18n="availableLabel">Khả dụng</span>
+                <span class="text-gray-400">218,4 GB</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= HỘP THOẠI CẢNH BÁO HỆ THỐNG ================= -->
+      <div id="os-alert-overlay" class="hidden absolute inset-0 z-88 bg-black/45 backdrop-blur-xs flex items-center justify-center p-8">
+        <div class="w-full max-w-[270px] rounded-2xl bg-white/95 dark-card backdrop-blur-xl text-center shadow-2xl overflow-hidden">
+          <div class="p-5">
+            <h3 id="os-alert-title" class="font-semibold text-[16px] leading-snug">Tắt Chế độ máy bay để thực hiện cuộc gọi</h3>
+            <p id="os-alert-desc" class="text-xs text-gray-500 mt-1.5 leading-relaxed">Bạn không thể gọi điện khi Chế độ máy bay đang bật.</p>
+          </div>
+          <div class="border-t border-gray-200/80 dark-border flex divide-x divide-gray-200/80 dark-border text-[15px]">
+            <button onclick="closeOsAlert()" class="flex-1 py-3 text-[#007aff] font-normal active:bg-gray-500/10" data-i18n="cancel">Hủy</button>
+            <button id="os-alert-confirm" class="flex-1 py-3 text-[#007aff] font-semibold active:bg-gray-500/10" data-i18n="turnOff">Tắt</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thanh Điều Hướng Vuốt Dưới Cùng (Swipe Navigation Bar) -->
+      <div id="gesture-nav-zone" class="gesture-nav-zone" data-i18n-title="swipeHomeHint">
+        <div id="home-indicator-bar" class="gesture-nav-pill bg-white"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Gợi ý thao tác cử chỉ gọn gàng bên ngoài khung máy -->
+  <div class="workspace-hint mt-3 text-center text-xs text-slate-400 tracking-wide" id="workspace-hint">
+    Vuốt xuống từ thanh trạng thái để mở Control Center • Vuốt thanh dưới cùng lên để về màn hình chính
+  </div>
+
+  <script>
+    // ==================== TỪ ĐIỂN ĐA NGÔN NGỮ (VI / EN) ====================
+    const i18n = {
+      vi: {
+        appPhone: 'Điện thoại',
+        appSettings: 'Cài đặt',
+        tabRecents: 'Gần đây',
+        tabContacts: 'Danh bạ',
+        tabKeypad: 'Bàn phím',
+        recentsAll: 'Tất cả',
+        recentsMissed: 'Cuộc gọi nhỡ',
+        noCalls: 'Không có cuộc gọi nào',
+        callOutgoing: 'Cuộc gọi đi',
+        callIncoming: 'Cuộc gọi đến',
+        callMissed: 'Cuộc gọi nhỡ',
+        callRinging: 'Đang đổ chuông...',
+        callPressed: 'Đã bấm',
+        callMute: 'Tắt tiếng',
+        callSpeaker: 'Loa ngoài',
+        hideKeypad: 'Ẩn bàn phím',
+        searchContacts: 'Tìm kiếm liên hệ',
+        myCard: 'Thẻ của tôi',
+        addNumber: 'Thêm số này',
+        newContact: 'Liên hệ mới',
+        fullName: 'Họ và tên',
+        phoneNumber: 'Số điện thoại',
+        cancel: 'Hủy',
+        done: 'Xong',
+        turnOff: 'Tắt',
+        searchSettings: 'Tìm kiếm',
+        profileSubtitle: 'WebOS ID, Cloud & Phương tiện',
+        airplaneMode: 'Chế độ máy bay',
+        displayBrightness: 'Màn hình & Độ sáng',
+        languageTitle: 'Ngôn ngữ',
+        batteryTitle: 'Pin',
+        aboutWebOS: 'Giới thiệu WebOS',
+        myNetworks: 'Mạng khả dụng',
+        myDevices: 'Thiết bị của tôi',
+        appearance: 'Giao diện',
+        themeLight: 'Sáng',
+        themeDark: 'Tối',
+        brightness: 'Độ sáng',
+        wallpaper: 'Hình nền',
+        addCustomWallpaper: 'Thêm hình nền bên ngoài',
+        uploadWallpaperBtn: 'Tải ảnh từ thiết bị',
+        pasteImageUrl: 'Dán liên kết URL hình ảnh...',
+        applyBtn: 'Áp dụng',
+        preferredLanguage: 'Ngôn ngữ ưu tiên',
+        lowPowerMode: 'Chế độ nguồn điện thấp',
+        lowPowerDesc: 'Giảm hoạt động nền để tiết kiệm pin',
+        currentBattery: 'Mức pin hiện tại',
+        batteryHealth: 'Tình trạng pin: 100%',
+        batteryUsage: 'Sử dụng pin theo ứng dụng',
+        homeScreen: 'Màn hình chính',
+        deviceNameLabel: 'Tên',
+        osVersionLabel: 'Hệ điều hành',
+        modelNameLabel: 'Tên kiểu máy',
+        serialLabel: 'Số sê-ri',
+        capacityLabel: 'Dung lượng',
+        availableLabel: 'Khả dụng',
+        on: 'Bật',
+        off: 'Tắt',
+        connected: 'Đã kết nối',
+        notConnected: 'Không kết nối',
+        ccDarkMode: 'Giao diện tối',
+        ccLowPower: 'Tiết kiệm pin',
+        ccFlashlight: 'Đèn pin',
+        ccCloseHint: 'Chạm hoặc vuốt lên để đóng',
+        airplaneCallTitle: 'Tắt Chế độ máy bay để thực hiện cuộc gọi',
+        airplaneCallDesc: 'Bạn không thể thực hiện cuộc gọi di động khi Chế độ máy bay đang bật.',
+        swipeHomeHint: 'Vuốt lên hoặc chạm để về Màn hình chính',
+        workspaceHint: 'Vuốt xuống từ thanh trạng thái để mở Control Center • Vuốt thanh dưới cùng lên để về màn hình chính',
+        wpAurora: 'Cực quang',
+        wpSunset: 'Hoàng hôn',
+        wpEmerald: 'Ngọc lục',
+        wpOcean: 'Đại dương',
+        wpMidnight: 'Đêm đen',
+        wpCustom: 'Ảnh ngoài',
+        days: ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'],
+        formatDate: (dayName, d, m) => `${dayName}, ${d} tháng ${m}`
+      },
+      en: {
+        appPhone: 'Phone',
+        appSettings: 'Settings',
+        tabRecents: 'Recents',
+        tabContacts: 'Contacts',
+        tabKeypad: 'Keypad',
+        recentsAll: 'All',
+        recentsMissed: 'Missed',
+        noCalls: 'No recent calls',
+        callOutgoing: 'Outgoing Call',
+        callIncoming: 'Incoming Call',
+        callMissed: 'Missed Call',
+        callRinging: 'Ringing...',
+        callPressed: 'Pressed',
+        callMute: 'Mute',
+        callSpeaker: 'Speaker',
+        hideKeypad: 'Hide Keypad',
+        searchContacts: 'Search contacts',
+        myCard: 'My Card',
+        addNumber: 'Add Number',
+        newContact: 'New Contact',
+        fullName: 'Full Name',
+        phoneNumber: 'Phone Number',
+        cancel: 'Cancel',
+        done: 'Done',
+        turnOff: 'Turn Off',
+        searchSettings: 'Search',
+        profileSubtitle: 'WebOS ID, Cloud & Media',
+        airplaneMode: 'Airplane Mode',
+        displayBrightness: 'Display & Brightness',
+        languageTitle: 'Language',
+        batteryTitle: 'Battery',
+        aboutWebOS: 'About WebOS',
+        myNetworks: 'Available Networks',
+        myDevices: 'My Devices',
+        appearance: 'Appearance',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        brightness: 'Brightness',
+        wallpaper: 'Wallpaper',
+        addCustomWallpaper: 'Add External Wallpaper',
+        uploadWallpaperBtn: 'Upload Image from Device',
+        pasteImageUrl: 'Paste external image URL...',
+        applyBtn: 'Apply',
+        preferredLanguage: 'Preferred Language',
+        lowPowerMode: 'Low Power Mode',
+        lowPowerDesc: 'Reduces background activity to save battery',
+        currentBattery: 'Current Battery Level',
+        batteryHealth: 'Battery Health: 100%',
+        batteryUsage: 'Battery Usage by App',
+        homeScreen: 'Home Screen',
+        deviceNameLabel: 'Name',
+        osVersionLabel: 'OS Version',
+        modelNameLabel: 'Model Name',
+        serialLabel: 'Serial Number',
+        capacityLabel: 'Capacity',
+        availableLabel: 'Available',
+        on: 'On',
+        off: 'Off',
+        connected: 'Connected',
+        notConnected: 'Not Connected',
+        ccDarkMode: 'Dark Mode',
+        ccLowPower: 'Low Power',
+        ccFlashlight: 'Flashlight',
+        ccCloseHint: 'Tap or swipe up to close',
+        airplaneCallTitle: 'Turn Off Airplane Mode to Make a Call',
+        airplaneCallDesc: 'You cannot place cellular calls while Airplane Mode is enabled.',
+        swipeHomeHint: 'Swipe up or tap to return Home',
+        workspaceHint: 'Swipe down from status bar for Control Center • Swipe up bottom bar to return Home',
+        wpAurora: 'Aurora',
+        wpSunset: 'Sunset',
+        wpEmerald: 'Emerald',
+        wpOcean: 'Ocean',
+        wpMidnight: 'Midnight',
+        wpCustom: 'Custom',
+        days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        formatDate: (dayName, d, m) => {
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          return `${dayName}, ${months[m - 1]} ${d}`;
+        }
+      }
+    };
+
+    // ==================== TRẠNG THÁI HỆ THỐNG WEBOS ====================
+    const osState = {
+      lang: 'vi', // 'vi' | 'en'
+      currentApp: null, // null | 'phone' | 'settings'
+      controlCenterOpen: false,
+      airplaneMode: false,
+      wifiEnabled: true,
+      connectedWifi: 'WebOS_Fiber_5G',
+      wifiNetworks: [
+        { name: 'WebOS_Fiber_5G', locked: true },
+        { name: 'Coffee_Studio_Free', locked: false },
+        { name: 'Office_Mesh_6E', locked: true }
+      ],
+      bluetoothEnabled: true,
+      btDevices: [
+        { name: 'WebPods Pro', connected: true },
+        { name: 'WebWatch Ultra', connected: true }
+      ],
+      theme: 'light', // 'light' | 'dark'
+      brightness: 100,
+      volume: 75,
+      flashlight: false,
+      activeWallpaper: { type: 'preset', value: 'wallpaper-aurora' },
+      customWallpapers: [], // [{ id, url }]
+      lowPowerMode: false,
+      deviceName: 'Người dùng WebOS',
+
+      // Trạng thái ứng dụng Điện thoại
+      phoneTab: 'keypad',
+      dialNumber: '',
+      recentsFilter: 'all',
+      contacts: [
+        { id: 1, name: 'Nguyễn Văn An', phone: '0901 234 567', color: 'from-blue-500 to-cyan-500' },
+        { id: 2, name: 'Trần Thị Bích', phone: '0912 888 999', color: 'from-pink-500 to-rose-500' },
+        { id: 3, name: 'Alex Morgan', phone: '+1 415 890 1234', color: 'from-emerald-500 to-teal-500' },
+        { id: 4, name: 'Phạm Thu Hà', phone: '0933 456 789', color: 'from-amber-500 to-orange-500' },
+        { id: 5, name: 'WebOS Support', phone: '1800 2026', color: 'from-indigo-500 to-purple-500' }
+      ],
+      recents: [
+        { id: 101, name: 'Nguyễn Văn An', number: '0901 234 567', type: 'outgoing', time: '14:20', duration: '02:15' },
+        { id: 102, name: 'Trần Thị Bích', number: '0912 888 999', type: 'missed', time: '11:05', duration: '' },
+        { id: 103, name: '0945 112 233', number: '0945 112 233', type: 'incoming', time: '09:12', duration: '00:48' },
+        { id: 104, name: 'Alex Morgan', number: '+1 415 890 1234', type: 'missed', time: 'Yesterday', duration: '' }
+      ],
+
+      activeCall: null,
+      settingsPage: 'main'
+    };
+
+    function t(key) {
+      return (i18n[osState.lang] && i18n[osState.lang][key]) || i18n.vi[key] || key;
+    }
+
+    // ==================== ĐỒNG HỒ & NGÀY THÁNG THỜI GIAN THỰC ====================
+    function updateSystemClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hours}:${minutes}`;
+
+      document.getElementById('status-time').textContent = timeStr;
+      document.getElementById('home-clock').textContent = timeStr;
+
+      const dict = i18n[osState.lang];
+      const dayName = dict.days[now.getDay()];
+      document.getElementById('home-date').textContent = dict.formatDate(dayName, now.getDate(), now.getMonth() + 1);
+    }
+    setInterval(updateSystemClock, 1000);
+
+    // ==================== HỆ THỐNG ĐA NGÔN NGỮ (VI / EN) ====================
+    function setLanguage(lang) {
+      osState.lang = lang;
+      document.documentElement.lang = lang;
+
+      // Cập nhật tất cả phần tử có thuộc tính data-i18n
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) {
+          el.textContent = i18n[lang][key];
+        }
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (i18n[lang][key]) {
+          el.placeholder = i18n[lang][key];
+        }
+      });
+
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        const key = el.getAttribute('data-i18n-title');
+        if (i18n[lang][key]) {
+          el.title = i18n[lang][key];
+        }
+      });
+
+      // Cập nhật các nhãn trạng thái động
+      document.getElementById('workspace-hint').textContent = t('workspaceHint');
+      document.getElementById('settings-lang-summary').textContent = lang === 'vi' ? 'Tiếng Việt' : 'English';
+      document.getElementById('cc-btn-lang').textContent = lang.toUpperCase();
+      document.getElementById('lang-check-vi').classList.toggle('hidden', lang !== 'vi');
+      document.getElementById('lang-check-en').classList.toggle('hidden', lang !== 'en');
+
+      if (osState.settingsPage !== 'main') {
+        document.getElementById('settings-nav-title').textContent = getSettingsPageTitle(osState.settingsPage);
+      }
+
+      syncAllControlStates();
+      updateSystemClock();
+      renderRecents();
+      renderContacts();
+      renderWifiList();
+      renderBluetoothList();
+      renderWallpaperGallery();
+    }
+
+    function toggleLanguageQuick() {
+      setLanguage(osState.lang === 'vi' ? 'en' : 'vi');
+    }
+
+    // ==================== ANIMATION ĐÓNG/MỞ ỨNG DỤNG ZOOM & FADE ====================
+    function openApp(appName, triggerEl = null) {
+      const targetWin = document.getElementById(`app-${appName}`);
+      if (!targetWin) return;
+
+      // Tính toán tâm phóng to (transform-origin) từ vị trí icon vừa bấm
+      if (triggerEl) {
+        const screenRect = document.getElementById('phone-screen').getBoundingClientRect();
+        const iconRect = triggerEl.getBoundingClientRect();
+        const originX = ((iconRect.left + iconRect.width / 2 - screenRect.left) / screenRect.width) * 100;
+        const originY = ((iconRect.top + iconRect.height / 2 - screenRect.top) / screenRect.height) * 100;
+        targetWin.style.transformOrigin = `${originX.toFixed(1)}% ${originY.toFixed(1)}%`;
+      } else {
+        targetWin.style.transformOrigin = '50% 85%';
+      }
+
+      // Đóng ứng dụng khác nếu đang mở
+      ['phone', 'settings'].forEach(name => {
+        if (name !== appName) {
+          document.getElementById(`app-${name}`).classList.remove('open');
+        }
+      });
+
+      targetWin.style.transform = '';
+      targetWin.style.opacity = '';
+      targetWin.classList.remove('dragging');
+
+      // Kích hoạt animation Zoom + Fade mở rộng
+      requestAnimationFrame(() => {
+        targetWin.classList.add('open');
+        document.getElementById('home-screen').classList.add('app-active');
+      });
+
+      osState.currentApp = appName;
+      updateStatusBarAppearance();
+    }
+
+    function closeActiveAppWithZoom() {
+      if (!osState.currentApp) return;
+      const activeWin = document.getElementById(`app-${osState.currentApp}`);
+      if (activeWin) {
+        activeWin.classList.remove('dragging');
+        activeWin.style.transform = '';
+        activeWin.style.opacity = '';
+        activeWin.classList.remove('open');
+      }
+      document.getElementById('home-screen').classList.remove('app-active');
+      osState.currentApp = null;
+      updateStatusBarAppearance();
+    }
+
+    function goHome() {
+      if (osState.controlCenterOpen) {
+        toggleControlCenter(false);
+        return;
+      }
+
+      // Thu nhỏ cuộc gọi đang diễn ra lên Dynamic Island
+      const inCallScreen = document.getElementById('in-call-screen');
+      if (!inCallScreen.classList.contains('hidden')) {
+        inCallScreen.classList.add('hidden');
+        updateDynamicIsland();
+      }
+
+      closeActiveAppWithZoom();
+    }
+
+    // ==================== THANH ĐIỀU HƯỚNG VUỐT (INTERACTIVE SWIPE GESTURE BAR) ====================
+    (function initSwipeNavigationBar() {
+      const navZone = document.getElementById('gesture-nav-zone');
+      let startY = 0;
+      let startX = 0;
+      let isDragging = false;
+      let didDragMove = false;
+
+      function onStart(clientX, clientY) {
+        startX = clientX;
+        startY = clientY;
+        isDragging = true;
+        didDragMove = false;
+
+        if (osState.currentApp && !osState.controlCenterOpen) {
+          const activeWin = document.getElementById(`app-${osState.currentApp}`);
+          if (activeWin) activeWin.classList.add('dragging');
+        }
+      }
+
+      function onMove(clientX, clientY) {
+        if (!isDragging) return;
+        const deltaY = startY - clientY; // Vuốt lên -> deltaY > 0
+        const deltaX = clientX - startX;
+
+        if (Math.abs(deltaY) > 6 || Math.abs(deltaX) > 6) {
+          didDragMove = true;
+        }
+
+        // Nếu đang mở Control Center và vuốt lên -> đóng Control Center
+        if (osState.controlCenterOpen && deltaY > 35) {
+          isDragging = false;
+          toggleControlCenter(false);
+          return;
+        }
+
+        // Kéo cửa sổ ứng dụng thu nhỏ trực tiếp theo ngón tay/chuột
+        if (osState.currentApp && deltaY > 0) {
+          const activeWin = document.getElementById(`app-${osState.currentApp}`);
+          if (activeWin) {
+            const progress = Math.min(deltaY / 240, 1);
+            const scale = 1 - progress * 0.22; // Thu nhỏ từ 1.0 -> 0.78
+            const translateY = -deltaY * 0.48;
+            const translateX = deltaX * 0.25;
+            activeWin.style.transform = `translate3d(${translateX}px, ${translateY}px, 0) scale(${scale})`;
+            activeWin.style.opacity = `${1 - progress * 0.35}`;
+          }
+        }
+      }
+
+      function onEnd(clientY) {
+        if (!isDragging) return;
+        isDragging = false;
+        const deltaY = startY - clientY;
+
+        if (!didDragMove) {
+          // Chạm đơn giản vào thanh điều hướng -> Về Home
+          goHome();
+          return;
+        }
+
+        if (osState.currentApp) {
+          const activeWin = document.getElementById(`app-${osState.currentApp}`);
+          if (activeWin) {
+            activeWin.classList.remove('dragging');
+            if (deltaY > 45) {
+              // Vượt ngưỡng vuốt lên -> Đóng app mượt mà về Home Screen
+              goHome();
+            } else {
+              // Chưa đủ ngưỡng -> Nảy đàn hồi trở lại toàn màn hình
+              activeWin.style.transform = '';
+              activeWin.style.opacity = '';
+            }
+          }
+        }
+      }
+
+      navZone.addEventListener('touchstart', e => onStart(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (isDragging) onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', e => {
+        if (isDragging) onEnd(e.changedTouches[0].clientY);
+      });
+
+      navZone.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => {
+        if (isDragging) onMove(e.clientX, e.clientY);
+      });
+      window.addEventListener('mouseup', e => {
+        if (isDragging) onEnd(e.clientY);
+      });
+    })();
+
+    // ==================== STATUS BAR & CONTROL CENTER PULL-DOWN ====================
+    (function initStatusBarPullDown() {
+      const statusBar = document.getElementById('status-bar');
+      let startY = 0;
+      let tracking = false;
+
+      statusBar.addEventListener('touchstart', e => {
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      statusBar.addEventListener('touchmove', e => {
+        if (!tracking) return;
+        if (e.touches[0].clientY - startY > 25) {
+          tracking = false;
+          toggleControlCenter(true);
+        }
+      }, { passive: true });
+
+      statusBar.addEventListener('touchend', () => { tracking = false; });
+
+      statusBar.addEventListener('mousedown', e => {
+        startY = e.clientY;
+        tracking = true;
+      });
+      window.addEventListener('mousemove', e => {
+        if (!tracking) return;
+        if (e.clientY - startY > 25) {
+          tracking = false;
+          toggleControlCenter(true);
+        }
+      });
+      window.addEventListener('mouseup', () => { tracking = false; });
+    })();
+
+    function toggleControlCenter(forceState = null) {
+      osState.controlCenterOpen = forceState !== null ? forceState : !osState.controlCenterOpen;
+      document.getElementById('control-center').classList.toggle('open', osState.controlCenterOpen);
+      updateStatusBarAppearance();
+    }
+
+    // Thanh trượt dọc trong Control Center (Độ sáng & Âm lượng)
+    function bindVerticalControlSlider(trackId, onValueChange) {
+      const track = document.getElementById(trackId);
+      let dragging = false;
+
+      function updateFromEvent(clientY) {
+        const rect = track.getBoundingClientRect();
+        const ratio = 1 - Math.min(Math.max((clientY - rect.top) / rect.height, 0), 1);
+        const pct = Math.round(ratio * 100);
+        onValueChange(pct);
+      }
+
+      track.addEventListener('mousedown', e => {
+        dragging = true;
+        updateFromEvent(e.clientY);
+      });
+      window.addEventListener('mousemove', e => {
+        if (dragging) updateFromEvent(e.clientY);
+      });
+      window.addEventListener('mouseup', () => { dragging = false; });
+
+      track.addEventListener('touchstart', e => {
+        dragging = true;
+        updateFromEvent(e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (dragging) updateFromEvent(e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', () => { dragging = false; });
+    }
+
+    bindVerticalControlSlider('cc-brightness-track', val => {
+      const clamped = Math.max(20, val);
+      document.getElementById('brightness-slider').value = clamped;
+      updateBrightness(clamped);
+    });
+
+    bindVerticalControlSlider('cc-volume-track', val => {
+      osState.volume = val;
+      document.getElementById('cc-volume-fill').style.height = `${val}%`;
+    });
+
+    function updateStatusBarAppearance() {
+      const statusBar = document.getElementById('status-bar');
+      const homeBar = document.getElementById('home-indicator-bar');
+      const inCallVisible = !document.getElementById('in-call-screen').classList.contains('hidden');
+
+      const useDarkText = osState.currentApp !== null && osState.theme === 'light' && !inCallVisible && !osState.controlCenterOpen;
+
+      if (useDarkText) {
+        statusBar.classList.remove('text-white');
+        statusBar.classList.add('text-gray-900');
+        homeBar.classList.remove('bg-white');
+        homeBar.classList.add('bg-gray-900');
+      } else {
+        statusBar.classList.remove('text-gray-900');
+        statusBar.classList.add('text-white');
+        homeBar.classList.remove('bg-gray-900');
+        homeBar.classList.add('bg-white');
+      }
+    }
+
+    // ==================== ĐỒNG BỘ TRẠNG THÁI STATUS BAR & CONTROL CENTER ====================
+    function syncAllControlStates() {
+      // Status Bar
+      document.getElementById('icon-cellular').classList.toggle('hidden', osState.airplaneMode);
+      document.getElementById('icon-airplane').classList.toggle('hidden', !osState.airplaneMode);
+      document.getElementById('icon-wifi').classList.toggle('hidden', !osState.wifiEnabled);
+
+      const batteryFill = document.getElementById('status-battery-fill');
+      batteryFill.classList.toggle('bg-[#ffcc00]', osState.lowPowerMode);
+      batteryFill.classList.toggle('bg-current', !osState.lowPowerMode);
+
+      // Settings Toggles
+      document.getElementById('toggle-airplane').classList.toggle('on', osState.airplaneMode);
+      document.getElementById('toggle-wifi').classList.toggle('on', osState.wifiEnabled);
+      document.getElementById('toggle-bluetooth').classList.toggle('on', osState.bluetoothEnabled);
+      document.getElementById('toggle-lowpower').classList.toggle('on', osState.lowPowerMode);
+
+      document.getElementById('settings-wifi-summary').textContent = osState.wifiEnabled ? osState.connectedWifi : t('off');
+      document.getElementById('settings-bt-summary').textContent = osState.bluetoothEnabled ? t('on') : t('off');
+
+      // Control Center Tiles
+      const ccAir = document.getElementById('cc-btn-airplane');
+      ccAir.classList.toggle('bg-[#ff9500]', osState.airplaneMode);
+      ccAir.classList.toggle('bg-white/15', !osState.airplaneMode);
+
+      const ccWifi = document.getElementById('cc-btn-wifi');
+      ccWifi.classList.toggle('bg-[#007aff]', osState.wifiEnabled);
+      ccWifi.classList.toggle('bg-white/15', !osState.wifiEnabled);
+
+      const ccBt = document.getElementById('cc-btn-bt');
+      ccBt.classList.toggle('bg-[#007aff]', osState.bluetoothEnabled);
+      ccBt.classList.toggle('bg-white/15', !osState.bluetoothEnabled);
+
+      document.getElementById('cc-theme-status').textContent = osState.theme === 'dark' ? t('on') : t('off');
+      document.getElementById('cc-tile-theme').classList.toggle('bg-white/30', osState.theme === 'dark');
+
+      document.getElementById('cc-lowpower-status').textContent = osState.lowPowerMode ? t('on') : t('off');
+      document.getElementById('cc-tile-lowpower').classList.toggle('bg-amber-500/40', osState.lowPowerMode);
+
+      document.getElementById('cc-flashlight-status').textContent = osState.flashlight ? t('on') : t('off');
+      document.getElementById('cc-tile-flashlight').classList.toggle('bg-amber-400/45', osState.flashlight);
+    }
+
+    function toggleFlashlight() {
+      osState.flashlight = !osState.flashlight;
+      document.getElementById('flashlight-overlay').style.opacity = osState.flashlight ? '1' : '0';
+      syncAllControlStates();
+    }
+
+    // ==================== ỨNG DỤNG ĐIỆN THOẠI (PHONE APP) ====================
+    function switchPhoneTab(tab) {
+      osState.phoneTab = tab;
+      ['recents', 'contacts', 'keypad'].forEach(tb => {
+        document.getElementById(`phone-tab-${tb}`).classList.toggle('hidden', tb !== tab);
+        const navBtn = document.getElementById(`nav-phone-${tb}`);
+        navBtn.classList.toggle('text-[#007aff]', tb === tab);
+        navBtn.classList.toggle('text-gray-400', tb !== tab);
+      });
+
+      if (tab === 'recents') renderRecents();
+      if (tab === 'contacts') renderContacts();
+    }
+
+    function formatPhoneNumber(raw) {
+      const digits = raw.replace(/\s+/g, '');
+      if (/^\d+$/.test(digits) && digits.length > 4 && digits.length <= 11) {
+        return digits.replace(/(\d{4})(\d{3})(\d+)/, '$1 $2 $3').trim();
+      }
+      return raw;
+    }
+
+    function pressDialKey(key) {
+      if (osState.dialNumber.length >= 16) return;
+      osState.dialNumber += key;
+      updateDialDisplay();
+    }
+
+    function backspaceDialKey() {
+      osState.dialNumber = osState.dialNumber.slice(0, -1);
+      updateDialDisplay();
+    }
+
+    function updateDialDisplay() {
+      const display = document.getElementById('dial-display');
+      const backspaceBtn = document.getElementById('dial-backspace');
+      const addHint = document.getElementById('dial-add-contact-hint');
+
+      display.textContent = formatPhoneNumber(osState.dialNumber);
+      const hasValue = osState.dialNumber.length > 0;
+      backspaceBtn.classList.toggle('hidden', !hasValue);
+      addHint.classList.toggle('hidden', !hasValue);
+    }
+
+    function initiateCallFromKeypad() {
+      if (!osState.dialNumber) {
+        if (osState.recents.length > 0) {
+          osState.dialNumber = osState.recents[0].number.replace(/\s+/g, '');
+          updateDialDisplay();
+        }
+        return;
+      }
+      const formatted = formatPhoneNumber(osState.dialNumber);
+      const matchedContact = osState.contacts.find(
+        c => c.phone.replace(/\s+/g, '') === osState.dialNumber.replace(/\s+/g, '')
+      );
+      startCall(matchedContact ? matchedContact.name : formatted, formatted);
+    }
+
+    function setRecentsFilter(filter) {
+      osState.recentsFilter = filter;
+      const btnAll = document.getElementById('filter-recents-all');
+      const btnMissed = document.getElementById('filter-recents-missed');
+
+      if (filter === 'all') {
+        btnAll.className = 'px-4 py-1 text-xs font-semibold rounded-md bg-white text-gray-900 shadow-sm transition';
+        btnMissed.className = 'px-4 py-1 text-xs font-semibold rounded-md text-gray-500 transition';
+      } else {
+        btnMissed.className = 'px-4 py-1 text-xs font-semibold rounded-md bg-white text-gray-900 shadow-sm transition';
+        btnAll.className = 'px-4 py-1 text-xs font-semibold rounded-md text-gray-500 transition';
+      }
+      renderRecents();
+    }
+
+    function renderRecents() {
+      const listEl = document.getElementById('recents-list');
+      const filtered = osState.recentsFilter === 'missed'
+        ? osState.recents.filter(r => r.type === 'missed')
+        : osState.recents;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="py-16 text-center text-sm text-gray-400">${t('noCalls')}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const isMissed = item.type === 'missed';
+        const typeLabel = item.type === 'outgoing' ? t('callOutgoing') : (isMissed ? t('callMissed') : t('callIncoming'));
+        return `
+          <div onclick="startCall('${item.name.replace(/'/g, "\\'")}', '${item.number}')" class="py-3 flex items-center justify-between cursor-pointer active:opacity-60">
+            <div class="flex items-center gap-3">
+              <div class="w-4 text-gray-400">
+                ${item.type === 'outgoing'
+                  ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 5v2h6.59L4 18.59 5.41 20 17 8.41V15h2V5z"/></svg>'
+                  : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M20 5.41L18.59 4 7 15.59V9H5v10h10v-2H8.41z"/></svg>'}
+              </div>
+              <div>
+                <div class="font-semibold text-[15px] ${isMissed ? 'text-[#ff3b30]' : ''}">${item.name}</div>
+                <div class="text-xs text-gray-400">${typeLabel}${item.duration ? ` • ${item.duration}` : ''}</div>
+              </div>
+            </div>
+            <div class="text-xs text-gray-400">${item.time}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderContacts() {
+      const listEl = document.getElementById('contacts-list');
+      const query = document.getElementById('contact-search').value.trim().toLowerCase();
+      const filtered = osState.contacts.filter(c =>
+        c.name.toLowerCase().includes(query) || c.phone.includes(query)
+      );
+
+      listEl.innerHTML = filtered.map(c => {
+        const initials = c.name.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase();
+        return `
+          <div onclick="startCall('${c.name.replace(/'/g, "\\'")}', '${c.phone}')" class="py-2.5 flex items-center justify-between cursor-pointer active:opacity-60">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-tr ${c.color} text-white text-xs font-bold flex items-center justify-center shrink-0">
+                ${initials}
+              </div>
+              <div>
+                <div class="font-medium text-[15px]">${c.name}</div>
+                <div class="text-xs text-gray-400">${c.phone}</div>
+              </div>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-green-500/15 text-[#34c759] flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openAddContactModal(prefillDial = false) {
+      document.getElementById('new-contact-name').value = '';
+      document.getElementById('new-contact-phone').value = prefillDial ? formatPhoneNumber(osState.dialNumber) : '';
+      document.getElementById('add-contact-modal').classList.remove('hidden');
+    }
+
+    function closeAddContactModal() {
+      document.getElementById('add-contact-modal').classList.add('hidden');
+    }
+
+    function saveNewContact() {
+      const name = document.getElementById('new-contact-name').value.trim();
+      const phone = document.getElementById('new-contact-phone').value.trim();
+      if (!name || !phone) return;
+
+      const colors = ['from-blue-500 to-indigo-500', 'from-emerald-500 to-green-600', 'from-purple-500 to-pink-500'];
+      osState.contacts.unshift({
+        id: Date.now(),
+        name,
+        phone: formatPhoneNumber(phone),
+        color: colors[osState.contacts.length % colors.length]
+      });
+
+      closeAddContactModal();
+      renderContacts();
+      switchPhoneTab('contacts');
+    }
+
+    // ==================== HỆ THỐNG CUỘC GỌI & DYNAMIC ISLAND ====================
+    function startCall(name, number) {
+      if (osState.airplaneMode) {
+        showOsAlert(
+          t('airplaneCallTitle'),
+          t('airplaneCallDesc'),
+          () => {
+            toggleAirplaneMode();
+            startCall(name, number);
+          }
+        );
+        return;
+      }
+
+      if (osState.activeCall) {
+        endCall();
+      }
+
+      const initials = name.replace(/[^a-zA-ZÀ-ỹ0-9 ]/g, '').trim().split(' ').slice(-2).map(w => w[0]).join('').toUpperCase() || '#';
+      document.getElementById('call-avatar').textContent = initials;
+      document.getElementById('call-target-name').textContent = name;
+      document.getElementById('call-target-number').textContent = number;
+      document.getElementById('call-status-timer').textContent = t('callRinging');
+
+      document.getElementById('incall-dtmf-pad').classList.add('hidden');
+      document.getElementById('incall-controls').classList.remove('hidden');
+      document.getElementById('btn-hide-dtmf').classList.add('hidden');
+      document.querySelector('#btn-call-mute div').classList.remove('bg-white', 'text-gray-900');
+      document.querySelector('#btn-call-speaker div').classList.remove('bg-white', 'text-gray-900');
+
+      osState.activeCall = {
+        name,
+        number,
+        seconds: 0,
+        muted: false,
+        speaker: false,
+        keypadOpen: false,
+        timerInterval: null,
+        ringTimeout: null
+      };
+
+      document.getElementById('in-call-screen').classList.remove('hidden');
+      updateStatusBarAppearance();
+      updateDynamicIsland();
+
+      osState.activeCall.ringTimeout = setTimeout(() => {
+        if (!osState.activeCall) return;
+        document.getElementById('call-status-timer').textContent = '00:00';
+        osState.activeCall.timerInterval = setInterval(() => {
+          if (!osState.activeCall) return;
+          osState.activeCall.seconds++;
+          const formattedTime = formatDuration(osState.activeCall.seconds);
+          document.getElementById('call-status-timer').textContent = formattedTime;
+          document.getElementById('island-call-timer').textContent = formattedTime;
+        }, 1000);
+      }, 1500);
+    }
+
+    function formatDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function toggleCallFeature(type) {
+      if (!osState.activeCall) return;
+      osState.activeCall[type] = !osState.activeCall[type];
+      const btnCircle = document.querySelector(`#btn-call-${type} div`);
+      if (osState.activeCall[type]) {
+        btnCircle.classList.add('bg-white', 'text-gray-900');
+        btnCircle.classList.remove('bg-white/15');
+      } else {
+        btnCircle.classList.remove('bg-white', 'text-gray-900');
+        btnCircle.classList.add('bg-white/15');
+      }
+    }
+
+    function toggleInCallKeypad() {
+      if (!osState.activeCall) return;
+      osState.activeCall.keypadOpen = !osState.activeCall.keypadOpen;
+      const showPad = osState.activeCall.keypadOpen;
+      document.getElementById('incall-dtmf-pad').classList.toggle('hidden', !showPad);
+      document.getElementById('incall-controls').classList.toggle('hidden', showPad);
+      document.getElementById('btn-hide-dtmf').classList.toggle('hidden', !showPad);
+    }
+
+    function playDtmfTone(digit) {
+      const statusEl = document.getElementById('call-status-timer');
+      statusEl.textContent = `${t('callPressed')}: ${digit}`;
+      setTimeout(() => {
+        if (osState.activeCall) {
+          statusEl.textContent = osState.activeCall.seconds > 0
+            ? formatDuration(osState.activeCall.seconds)
+            : t('callRinging');
+        }
+      }, 600);
+    }
+
+    function endCall() {
+      if (!osState.activeCall) return;
+      clearTimeout(osState.activeCall.ringTimeout);
+      clearInterval(osState.activeCall.timerInterval);
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const durationStr = osState.activeCall.seconds > 0 ? formatDuration(osState.activeCall.seconds) : '00:01';
+
+      osState.recents.unshift({
+        id: Date.now(),
+        name: osState.activeCall.name,
+        number: osState.activeCall.number,
+        type: 'outgoing',
+        time: timeStr,
+        duration: durationStr
+      });
+
+      osState.activeCall = null;
+      document.getElementById('in-call-screen').classList.add('hidden');
+      updateDynamicIsland();
+      updateStatusBarAppearance();
+      if (osState.phoneTab === 'recents') renderRecents();
+    }
+
+    function updateDynamicIsland() {
+      const island = document.getElementById('dynamic-island');
+      const idleL = document.getElementById('island-idle-left');
+      const idleR = document.getElementById('island-idle-right');
+      const callContent = document.getElementById('island-call-content');
+
+      if (osState.activeCall) {
+        island.classList.add('active-call');
+        idleL.classList.add('hidden');
+        idleR.classList.add('hidden');
+        callContent.classList.remove('hidden');
+        document.getElementById('island-caller-name').textContent = osState.activeCall.name;
+        document.getElementById('island-call-timer').textContent = formatDuration(osState.activeCall.seconds);
+      } else {
+        island.classList.remove('active-call');
+        idleL.classList.remove('hidden');
+        idleR.classList.remove('hidden');
+        callContent.classList.add('hidden');
+      }
+    }
+
+    function handleIslandClick() {
+      if (osState.activeCall) {
+        document.getElementById('in-call-screen').classList.remove('hidden');
+        updateStatusBarAppearance();
+      }
+    }
+
+    // ==================== ỨNG DỤNG CÀI ĐẶT (SETTINGS APP) ====================
+    function getSettingsPageTitle(page) {
+      const map = {
+        main: t('appSettings'),
+        wifi: 'Wi-Fi',
+        bluetooth: 'Bluetooth',
+        display: t('displayBrightness'),
+        language: t('languageTitle'),
+        battery: t('batteryTitle'),
+        about: t('aboutWebOS')
+      };
+      return map[page] || t('appSettings');
+    }
+
+    function navigateSettings(page) {
+      osState.settingsPage = page;
+      ['main', 'wifi', 'bluetooth', 'display', 'language', 'battery', 'about'].forEach(p => {
+        document.getElementById(`settings-page-${p}`).classList.toggle('hidden', p !== page);
+      });
+
+      const backBtn = document.getElementById('settings-back-btn');
+      const navTitle = document.getElementById('settings-nav-title');
+
+      if (page === 'main') {
+        backBtn.classList.add('hidden');
+        navTitle.classList.add('opacity-0');
+      } else {
+        backBtn.classList.remove('hidden');
+        navTitle.textContent = getSettingsPageTitle(page);
+        navTitle.classList.remove('opacity-0');
+      }
+
+      if (page === 'wifi') renderWifiList();
+      if (page === 'bluetooth') renderBluetoothList();
+      if (page === 'display') renderWallpaperGallery();
+    }
+
+    function filterSettingsItems() {
+      const q = document.getElementById('settings-search').value.trim().toLowerCase();
+      document.querySelectorAll('#settings-page-main .settings-item').forEach(el => {
+        const kw = (el.getAttribute('data-keywords') || el.textContent).toLowerCase();
+        el.classList.toggle('hidden', q !== '' && !kw.includes(q));
+      });
+    }
+
+    function toggleAirplaneMode() {
+      osState.airplaneMode = !osState.airplaneMode;
+      syncAllControlStates();
+    }
+
+    function toggleWifi() {
+      osState.wifiEnabled = !osState.wifiEnabled;
+      document.getElementById('wifi-networks-section').classList.toggle('hidden', !osState.wifiEnabled);
+      syncAllControlStates();
+    }
+
+    function selectWifiNetwork(name) {
+      osState.connectedWifi = name;
+      syncAllControlStates();
+      renderWifiList();
+    }
+
+    function renderWifiList() {
+      const list = document.getElementById('wifi-list');
+      list.innerHTML = osState.wifiNetworks.map(net => {
+        const isConnected = osState.connectedWifi === net.name;
+        return `
+          <div onclick="selectWifiNetwork('${net.name}')" class="px-4 py-3 flex items-center justify-between cursor-pointer active:bg-gray-500/10">
+            <div class="flex items-center gap-3">
+              <span class="w-4 text-[#007aff] font-bold">${isConnected ? '✓' : ''}</span>
+              <span class="text-[15px] ${isConnected ? 'font-medium' : ''}">${net.name}</span>
+            </div>
+            <div class="flex items-center gap-2 text-gray-400">
+              ${net.locked ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>' : ''}
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/></svg>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleBluetooth() {
+      osState.bluetoothEnabled = !osState.bluetoothEnabled;
+      document.getElementById('bluetooth-devices-section').classList.toggle('hidden', !osState.bluetoothEnabled);
+      syncAllControlStates();
+    }
+
+    function toggleBtDeviceStatus(idx) {
+      osState.btDevices[idx].connected = !osState.btDevices[idx].connected;
+      renderBluetoothList();
+    }
+
+    function renderBluetoothList() {
+      const list = document.getElementById('bt-list');
+      list.innerHTML = osState.btDevices.map((dev, idx) => `
+        <div onclick="toggleBtDeviceStatus(${idx})" class="px-4 py-3 flex items-center justify-between cursor-pointer active:bg-gray-500/10">
+          <span class="text-[15px]">${dev.name}</span>
+          <span class="text-xs ${dev.connected ? 'text-[#007aff] font-medium' : 'text-gray-400'}">${dev.connected ? t('connected') : t('notConnected')}</span>
+        </div>
+      `).join('');
+    }
+
+    function setThemeMode(mode) {
+      osState.theme = mode;
+      const appPhone = document.getElementById('app-phone');
+      const appSettings = document.getElementById('app-settings');
+      const screen = document.getElementById('phone-screen');
+
+      const lightCard = document.getElementById('theme-card-light');
+      const darkCard = document.getElementById('theme-card-dark');
+
+      if (mode === 'dark') {
+        screen.classList.add('dark-theme');
+        appPhone.classList.remove('bg-white', 'text-gray-900');
+        appPhone.classList.add('bg-[#000000]', 'text-white');
+
+        appSettings.classList.remove('bg-[#f2f2f7]', 'text-gray-900');
+        appSettings.classList.add('bg-[#000000]', 'text-white');
+
+        darkCard.classList.replace('border-transparent', 'border-[#007aff]');
+        lightCard.classList.replace('border-[#007aff]', 'border-transparent');
+      } else {
+        screen.classList.remove('dark-theme');
+        appPhone.classList.remove('bg-[#000000]', 'text-white');
+        appPhone.classList.add('bg-white', 'text-gray-900');
+
+        appSettings.classList.remove('bg-[#000000]', 'text-white');
+        appSettings.classList.add('bg-[#f2f2f7]', 'text-gray-900');
+
+        lightCard.classList.replace('border-transparent', 'border-[#007aff]');
+        darkCard.classList.replace('border-[#007aff]', 'border-transparent');
+      }
+
+      applyDarkSurfaceTokens();
+      syncAllControlStates();
+      updateStatusBarAppearance();
+    }
+
+    function applyDarkSurfaceTokens() {
+      const isDark = osState.theme === 'dark';
+      document.querySelectorAll('.dark-card').forEach(el => {
+        el.classList.toggle('bg-white', !isDark);
+        el.classList.toggle('bg-[#1c1c1e]', isDark);
+      });
+      document.querySelectorAll('.dark-input').forEach(el => {
+        el.classList.toggle('bg-[#2c2c2e]', isDark);
+        el.classList.toggle('text-white', isDark);
+      });
+      document.querySelectorAll('.dark-keypad').forEach(el => {
+        el.classList.toggle('bg-gray-200/80', !isDark);
+        el.classList.toggle('bg-[#2c2c2e]', isDark);
+      });
+      document.querySelectorAll('.dark-border').forEach(el => {
+        el.classList.toggle('border-gray-200/70', !isDark);
+        el.classList.toggle('border-white/10', isDark);
+        el.classList.toggle('divide-gray-200/70', !isDark);
+        el.classList.toggle('divide-white/10', isDark);
+      });
+    }
+
+    function updateBrightness(val) {
+      osState.brightness = Number(val);
+      const darkness = ((100 - osState.brightness) / 100) * 0.72;
+      document.getElementById('brightness-overlay').style.opacity = darkness.toFixed(2);
+      document.getElementById('cc-brightness-fill').style.height = `${osState.brightness}%`;
+    }
+
+    // ==================== HỆ THỐNG HÌNH NỀN MẶC ĐỊNH & HÌNH NỀN NGOÀI ====================
+    const presetWallpapers = [
+      { id: 'wallpaper-aurora', labelKey: 'wpAurora' },
+      { id: 'wallpaper-sunset', labelKey: 'wpSunset' },
+      { id: 'wallpaper-emerald', labelKey: 'wpEmerald' },
+      { id: 'wallpaper-ocean', labelKey: 'wpOcean' },
+      { id: 'wallpaper-midnight', labelKey: 'wpMidnight' }
+    ];
+
+    function applyWallpaper(type, value) {
+      const screen = document.getElementById('phone-screen');
+      presetWallpapers.forEach(wp => screen.classList.remove(wp.id));
+
+      if (type === 'preset') {
+        screen.style.backgroundImage = '';
+        screen.classList.add(value);
+      } else if (type === 'custom') {
+        screen.style.backgroundImage = `url("${value}")`;
+      }
+
+      osState.activeWallpaper = { type, value };
+      renderWallpaperGallery();
+    }
+
+    function handleWallpaperUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const dataUrl = e.target.result;
+        const customObj = { id: `custom-${Date.now()}`, url: dataUrl };
+        osState.customWallpapers.unshift(customObj);
+        applyWallpaper('custom', dataUrl);
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function applyWallpaperFromUrl() {
+      const input = document.getElementById('wallpaper-url-input');
+      const url = input.value.trim();
+      if (!url) return;
+
+      const customObj = { id: `custom-${Date.now()}`, url };
+      osState.customWallpapers.unshift(customObj);
+      applyWallpaper('custom', url);
+      input.value = '';
+    }
+
+    function removeCustomWallpaper(event, id) {
+      event.stopPropagation();
+      const target = osState.customWallpapers.find(w => w.id === id);
+      osState.customWallpapers = osState.customWallpapers.filter(w => w.id !== id);
+      if (target && osState.activeWallpaper.type === 'custom' && osState.activeWallpaper.value === target.url) {
+        applyWallpaper('preset', 'wallpaper-aurora');
+      } else {
+        renderWallpaperGallery();
+      }
+    }
+
+    function renderWallpaperGallery() {
+      const grid = document.getElementById('wallpaper-gallery-grid');
+      if (!grid) return;
+
+      const customHtml = osState.customWallpapers.map((cw, idx) => {
+        const isSelected = osState.activeWallpaper.type === 'custom' && osState.activeWallpaper.value === cw.url;
+        return `
+          <div onclick="applyWallpaper('custom', '${cw.url.replace(/'/g, "\\'")}')" class="relative flex flex-col items-center gap-1.5 cursor-pointer group">
+            <div class="w-16 h-26 rounded-xl bg-cover bg-center border-2 ${isSelected ? 'border-[#007aff]' : 'border-transparent'} shadow-sm relative overflow-hidden" style="background-image: url('${cw.url}'); height: 96px;">
+              <button onclick="removeCustomWallpaper(event, '${cw.id}')" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center hover:bg-red-500 transition" title="Xóa">✕</button>
+            </div>
+            <span class="text-[11px] truncate max-w-[70px]">${t('wpCustom')} #${osState.customWallpapers.length - idx}</span>
+          </div>
+        `;
+      }).join('');
+
+      const presetHtml = presetWallpapers.map(wp => {
+        const isSelected = osState.activeWallpaper.type === 'preset' && osState.activeWallpaper.value === wp.id;
+        return `
+          <div onclick="applyWallpaper('preset', '${wp.id}')" class="flex flex-col items-center gap-1.5 cursor-pointer">
+            <div class="w-16 rounded-xl ${wp.id} border-2 ${isSelected ? 'border-[#007aff]' : 'border-transparent'} shadow-sm" style="height: 96px;"></div>
+            <span class="text-[11px]">${t(wp.labelKey)}</span>
+          </div>
+        `;
+      }).join('');
+
+      grid.innerHTML = customHtml + presetHtml;
+    }
+
+    function toggleLowPowerMode() {
+      osState.lowPowerMode = !osState.lowPowerMode;
+      syncAllControlStates();
+    }
+
+    function updateDeviceName(newName) {
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      osState.deviceName = trimmed;
+      document.getElementById('settings-profile-name').textContent = trimmed;
+      document.getElementById('contacts-my-name').textContent = trimmed;
+    }
+
+    // ==================== HỘP THOẠI CẢNH BÁO HỆ THỐNG ====================
+    let pendingAlertCallback = null;
+
+    function showOsAlert(title, desc, onConfirm) {
+      document.getElementById('os-alert-title').textContent = title;
+      document.getElementById('os-alert-desc').textContent = desc;
+      pendingAlertCallback = onConfirm;
+      document.getElementById('os-alert-overlay').classList.remove('hidden');
+    }
+
+    function closeOsAlert() {
+      document.getElementById('os-alert-overlay').classList.add('hidden');
+      pendingAlertCallback = null;
+    }
+
+    document.getElementById('os-alert-confirm').addEventListener('click', () => {
+      const cb = pendingAlertCallback;
+      closeOsAlert();
+      if (cb) cb();
+    });
+
+    // Khởi tạo dữ liệu hệ thống WebOS 2.0
+    setLanguage('vi');
+    updateSystemClock();
+    renderRecents();
+    renderContacts();
+    renderWallpaperGallery();
+    syncAllControlStates();
+  </script>
+</body>
+</html>
